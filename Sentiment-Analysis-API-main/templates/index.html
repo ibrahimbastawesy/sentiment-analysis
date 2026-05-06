@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sentiment Analyzer AI</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+    }
+
+    body {
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle at top, #111827, #030712);
+      color: white;
+      overflow: hidden;
+    }
+
+    /* background grid */
+    body::before {
+      content: "";
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      opacity: 0.4;
+    }
+
+    .app {
+      position: relative;
+      width: 900px;
+      height: 500px;
+      display: flex;
+      border-radius: 20px;
+      overflow: hidden;
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.1);
+      box-shadow: 0 0 60px rgba(0,0,0,0.7);
+    }
+
+    /* LEFT PANEL */
+    .left {
+      width: 45%;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 15px;
+      border-right: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .title {
+      font-size: 28px;
+      font-weight: 800;
+      /* background: linear-gradient(90deg,#60a5fa,#a78bfa); */
+      /* -webkit-background-clip: text; */
+      /* -webkit-text-fill-color: transparent; */
+      color: white;
+    }
+
+    .desc {
+      font-size: 13px;
+      opacity: 0.7;
+      line-height: 1.5;
+    }
+
+    textarea {
+      margin-top: 10px;
+      width: 100%;
+      height: 140px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.05);
+      color: white;
+      padding: 12px;
+      outline: none;
+      resize: none;
+      transition: 0.3s;
+    }
+
+    textarea:focus {
+      border-color: #60a5fa;
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      background: linear-gradient(90deg,#60a5fa,#a78bfa);
+      color: white;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      transform: scale(1.03);
+    }
+
+    /* RIGHT PANEL */
+    .right {
+      width: 55%;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    .box {
+      width: 80%;
+      padding: 30px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .result-title {
+      font-size: 16px;
+      opacity: 0.7;
+      margin-bottom: 10px;
+    }
+
+    .result {
+      font-size: 28px;
+      font-weight: 800;
+      margin-top: 10px;
+    }
+
+    .positive {
+      color: #22c55e;
+    }
+
+    .negative {
+      color: #ef4444;
+    }
+
+    .loader {
+      width: 35px;
+      height: 35px;
+      border-radius: 50%;
+      border: 3px solid rgba(255,255,255,0.2);
+      border-top: 3px solid #60a5fa;
+      animation: spin 1s linear infinite;
+      margin: 20px auto;
+    }
+
+    .hidden { display: none; }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* floating light */
+    .glow {
+      position: absolute;
+      width: 300px;
+      height: 300px;
+      background: #3b82f6;
+      filter: blur(120px);
+      opacity: 0.2;
+      top: -100px;
+      left: -100px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="glow"></div>
+
+  <div class="app">
+
+    <!-- LEFT -->
+    <div class="left">
+      <div class="title">Sentiment AI</div>
+      <div class="desc">Write any sentence and let AI detect if it's Positive or Negative using your trained Flask model.</div>
+
+      <textarea id="textInput" placeholder="Type your text here..."></textarea>
+      <button onclick="predictSentiment()">Analyze Sentiment</button>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="right">
+      <div class="box">
+        <div class="result-title">Prediction Result</div>
+        <div id="loader" class="loader hidden"></div>
+        <div id="result" class="result">Waiting for input...</div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+async function predictSentiment() {
+  const text = document.getElementById("textInput").value;
+  const resultDiv = document.getElementById("result");
+  const loader = document.getElementById("loader");
+
+  if (!text) return;
+
+  resultDiv.innerHTML = "";
+  loader.classList.remove("hidden");
+
+  try {
+    const res = await fetch("http://127.0.0.1:5000/predict", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ text })
+    });
+
+    const data = await res.json();
+
+    loader.classList.add("hidden");
+
+    if (data.sentiment === "positive") {
+      resultDiv.innerHTML = "Positive 😍";
+      resultDiv.className = "result positive";
+    } else {
+      resultDiv.innerHTML = "Negative 😡";
+      resultDiv.className = "result negative";
+    }
+
+  } catch (err) {
+    loader.classList.add("hidden");
+    resultDiv.innerHTML = "Server Error ❌";
+  }
+}
+</script>
+
+</body>
+</html>
